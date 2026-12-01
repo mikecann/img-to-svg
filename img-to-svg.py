@@ -67,7 +67,7 @@ def run_vtracer(input_path, output_path, preset):
     try:
         import vtracer
     except ImportError:
-        print("Error: vtracer is not installed. Run: pip install vtracer")
+        print('Error: vtracer is not installed. Run: pip install "vtracer<1"')
         sys.exit(1)
 
     try:
