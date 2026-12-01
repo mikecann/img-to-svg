@@ -1,2 +1,2 @@
-vtracer
+vtracer<1
 Pillow

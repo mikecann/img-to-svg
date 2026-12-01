@@ -12,7 +12,8 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
 }
 
 # The default engine needs both packages. Use the same interpreter for pip.
-foreach ($pkg in @(@{ Name = "vtracer"; Import = "vtracer" }, @{ Name = "Pillow"; Import = "PIL" })) {
+# vtracer 1.0 (30 Nov 2026) dropped convert_image_to_svg_py, which img-to-svg calls.
+foreach ($pkg in @(@{ Name = "vtracer<1"; Import = "vtracer" }, @{ Name = "Pillow"; Import = "PIL" })) {
     python -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('$($pkg.Import)') else 1)"
     if ($LASTEXITCODE -eq 0) {
         Write-Host "    OK  $($pkg.Name) already installed" -ForegroundColor Green
