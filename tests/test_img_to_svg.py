@@ -48,6 +48,31 @@ class ConversionTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     self.assert_svg(source.with_suffix(".svg"))
 
+    def test_transparent_webp_traces_like_the_same_png(self):
+        image = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        for x in range(8, 24):
+            for y in range(8, 24):
+                image.putpixel((x, y), (200, 30, 30, 255))
+        image.save(self.folder / "logo.png")
+        image.save(self.folder / "logo.webp", lossless=True)
+        paths = {}
+        for ext in ("png", "webp"):
+            result = self.run_cli(self.folder / f"logo.{ext}", self.folder / f"from-{ext}.svg")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            paths[ext] = len(ET.parse(self.folder / f"from-{ext}.svg").getroot().findall("{http://www.w3.org/2000/svg}path"))
+        # Flattening onto black would add a background shape the PNG doesn't have.
+        self.assertEqual(paths["png"], paths["webp"])
+
+    def test_cut_off_starvector_output_is_not_saved_as_an_svg(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("img_to_svg", ROOT / "img-to-svg.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(module.extract_svg('noise <svg a="1"><path/></svg> tail'), '<svg a="1"><path/></svg>')
+        for raw in ('<svg a="1"><path d="M0 0 L1', 'I cannot draw that'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                module.extract_svg(raw)
+
     def test_explicit_output(self):
         source = self.make_image("input.png")
         output = self.folder / "different output.svg"
