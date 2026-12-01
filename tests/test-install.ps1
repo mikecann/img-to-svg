@@ -44,7 +44,7 @@ try {
         } else { throw "Unexpected Python invocation: $args" }
     }
     & (Join-Path $Repo "deps.ps1")
-    Assert ($global:ImgToSvgTestCalls.Contains('-m pip install vtracer')) "Missing vtracer should be installed"
+    Assert ($global:ImgToSvgTestCalls.Contains('-m pip install vtracer<1')) "Missing vtracer should be installed, below 1.0"
     Assert ($global:ImgToSvgTestCalls.Contains('-m pip install Pillow')) "Missing Pillow should be installed"
     Assert ($global:ImgToSvgTestCalls.Count -eq 4) "Default setup must only check/install the two default packages"
     $global:ImgToSvgTestCalls.Clear()

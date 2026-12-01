@@ -84,17 +84,30 @@ def run_vtracer(input_path, output_path, preset):
 
     if ext not in VTRACER_NATIVE_EXTS:
         print(f"  Note:   {ext} pre-converted to PNG (vtracer only reads PNG/JPEG natively)")
-        img = Image.open(input_path).convert("RGB")
+        # RGBA, so a transparent WebP/GIF/TIFF keeps its alpha as a PNG would,
+        # instead of tracing the hidden (usually black) background as a shape.
+        img = Image.open(input_path).convert("RGBA")
         tmp_fd, tmp_path = tempfile.mkstemp(suffix=".png")
         os.close(tmp_fd)
-        img.save(tmp_path, format="PNG")
-        vtracer_input = tmp_path
 
     try:
+        if tmp_path:
+            img.save(tmp_path, format="PNG")
+            vtracer_input = tmp_path
         vtracer.convert_image_to_svg_py(vtracer_input, output_path, **params)
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+def extract_svg(raw_svg):
+    """The <svg>...</svg> block from the model's output, or ValueError if there isn't a whole one."""
+    if "<svg" not in raw_svg:
+        raise ValueError("StarVector's output has no <svg> element.")
+    raw_svg = raw_svg[raw_svg.index("<svg"):]
+    if "</svg>" not in raw_svg:
+        raise ValueError("StarVector's output was cut off before </svg>. Try a larger --max-length.")
+    return raw_svg[: raw_svg.rindex("</svg>") + len("</svg>")]
 
 
 def run_starvector(input_path, output_path, model_size, max_length):
@@ -144,14 +157,14 @@ def run_starvector(input_path, output_path, model_size, max_length):
     with torch.no_grad():
         raw_svg = starvector.generate_im2svg(batch, max_length=max_length)[0]
 
-    # Extract the <svg>...</svg> block from the model output
-    if "<svg" in raw_svg:
-        raw_svg = raw_svg[raw_svg.index("<svg"):]
-    if "</svg>" in raw_svg:
-        raw_svg = raw_svg[: raw_svg.rindex("</svg>") + len("</svg>")]
+    try:
+        svg = extract_svg(raw_svg)
+    except ValueError as error:
+        print(f"Error: {error}")
+        sys.exit(1)
 
     with open(output_path, "w", encoding="utf-8") as f:
-        f.write(raw_svg)
+        f.write(svg)
 
 
 def main():
